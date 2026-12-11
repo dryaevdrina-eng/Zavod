@@ -1,0 +1,30 @@
+name: Build Zavod for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build tools
+        run: python -m pip install --upgrade pywebview pyinstaller
+      - name: Build EXE
+        run: >-
+          python -m PyInstaller --clean --noconfirm --onefile --windowed
+          --name Zavod --icon zavod.ico
+          --add-data "factory-idle.html;." factory.py
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zavod-Windows-EXE
+          path: dist/Zavod.exe
+          if-no-files-found: error
