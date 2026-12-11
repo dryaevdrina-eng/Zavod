@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Завод: уголь, руда, алмазы, атом</title>
+<meta name="claude:search" content="Идл-игра про строительство завода. Копайте уголь, железо, медь, золото и алмазы, растите лес, плавьте руды в печах в слитки, делайте сталь, стулья, микросхемы и украшения, стройте ТЭС и ядерные реакторы. У каждого ресурса свой клик и своя авто-добыча. Чертёж на синей сетке, прогресс сохраняется в браузере.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#e6eef6;--grid:#c9d9e8;--panel:#fbfdff;--ink:#0e2238;--mute:#4f6c88;--line:#8fb0cc;--amber:#ffb52e;--cy:#00857a;--red:#c23b27;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1c2f;--grid:#12304d;--panel:#10283f;--ink:#e7f0f8;--mute:#8eb0cf;--line:#2f5a86;--cy:#4fe3d0;--red:#ff7a66}}
+:root[data-theme="dark"]{--bg:#0b1c2f;--grid:#12304d;--panel:#10283f;--ink:#e7f0f8;--mute:#8eb0cf;--line:#2f5a86;--cy:#4fe3d0;--red:#ff7a66}
+html{color-scheme:light dark;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;font-family:"Chakra Petch",system-ui,sans-serif;background-color:var(--bg);color:var(--ink);
+background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;line-height:1.35}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--panel);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:2px solid var(--ink);padding:10px 14px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#money{font-size:1.9rem;font-weight:700;letter-spacing:-.01em}
+.mu{color:var(--mute);font-size:.82rem}
+.meter{height:12px;border:1.5px solid var(--ink);margin:6px 0 2px;background:var(--bg)}
+.meter i{display:block;height:100%;width:0;background:var(--cy);transition:width .3s}
+.meter.over i{background:var(--red)}
+#ov{color:var(--red);font-size:.82rem;min-height:1.1em;font-weight:600}
+main{max-width:560px;margin:0 auto;padding:12px 12px 40px}
+h2{font-size:1.05rem;margin:22px 0 8px;font-weight:700}
+.btn{font:inherit;font-size:.84rem;line-height:1.2;white-space:pre-line;font-weight:600;border:1.5px solid var(--ink);background:var(--panel);color:var(--ink);padding:.4rem .6rem;border-radius:4px;min-height:48px;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+.btn.pri{background:var(--amber);color:#0e2238;font-size:.98rem;box-shadow:3px 3px 0 var(--ink)}
+.btn.pri:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.tg.on{background:var(--cy);color:#fff;border-color:var(--cy)}
+.btn.sm{min-height:40px}
+.row,.res{background:var(--panel);border:1.5px solid var(--line);padding:9px 10px;margin-bottom:6px}
+.row,.r1{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row[hidden],.res[hidden]{display:none}
+.row.done{opacity:.55}
+.row.lock{border-style:dashed}
+.row.got{border-color:var(--cy)}
+.ach{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ach .row{margin:0}
+.row .tg.sm{margin-top:6px;min-height:34px;padding:.2rem .6rem}
+.gh{font-weight:700;font-size:.95rem;margin:16px 0 6px;padding-bottom:3px;border-bottom:2px solid var(--ink)}
+.act{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.r2{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;margin-top:8px}
+.amt{font-weight:700;font-size:.95rem;margin-right:4px}
+.cnt{font-weight:700;color:var(--cy)}
+.buy{min-width:118px;text-align:right}
+#plan{display:flex;flex-wrap:wrap;gap:4px;min-height:40px;padding:10px;background:var(--panel);border:1.5px dashed var(--line)}
+.sq{width:14px;height:14px;border:1.5px solid var(--ink)}
+.sq.pulse{animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--cy) 35%,transparent)}}
+@media (prefers-reduced-motion:reduce){.sq.pulse{animation:none}.meter i{transition:none}}
+footer{margin-top:24px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><div id="money">0 ₽</div><div class="mu" id="mr"></div></div>
+  <div class="meter" id="meter"><i></i></div>
+  <div class="mu" id="pw"></div>
+  <div class="mu" id="ht"></div><div class="mu" id="evn"></div><div id="tst" class="mu" style="color:var(--cy);font-weight:600"></div>
+  <div id="ov"></div>
+</header>
+<main>
+  <div id="note" class="mu"></div>
+  <h2>Склад и добыча</h2>
+  <div id="res"></div>
+  <h2>Заказы</h2>
+  <div id="ords"></div>
+  <h2>План цеха</h2>
+  <div id="plan"></div>
+  <h2>Цеха</h2>
+  <div id="bld"></div>
+  <h2>Улучшения цехов</h2>
+  <div class="row"><div><b>Расширение склада</b> <span class="cnt" id="cap_n"></span><div class="mu" id="cap_d"></div></div><button class="btn buy" data-cap="1" id="cap_b"></button></div>
+  <div id="ups"></div>
+  <h2>Перестройка</h2>
+  <div class="row"><div><b>Очки: <span id="pr_n"></span></b><div class="mu" id="pr_d"></div></div><button class="btn buy" id="prest"></button></div>
+  <h2>Достижения</h2>
+  <div class="mu" style="margin-bottom:6px">Каждое даёт +2% к добыче навсегда.</div>
+  <div class="ach" id="ach"></div>
+  <footer><div class="mu" id="sv"></div>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0"><button class="btn" id="sndb"></button><button class="btn" id="exp">Показать код сохранения</button><button class="btn" id="imp">Загрузить из кода</button></div>
+  <textarea id="code" rows="3" hidden style="width:100%;font:inherit;font-size:.7rem;margin-bottom:8px;background:var(--panel);color:var(--ink);border:1.5px solid var(--line)"></textarea>
+  <button class="btn" id="reset">Сбросить прогресс</button></footer>
+</main>
+<script>
+const I=[
+{k:'coal',n:'Уголь',p:1,u:20,z:0,v:'Копать',raw:1},
+{k:'wood',n:'Дерево',p:2,u:40,z:30,v:'Рубить',raw:1},
+{k:'iron',n:'Железо',p:3,u:60,z:50,v:'Копать',raw:1},
+{k:'copper',n:'Медь',p:5,u:120,z:150,v:'Копать',raw:1},
+{k:'gold',n:'Золото',p:40,u:400,z:600,v:'Мыть',raw:1},
+{k:'diamond',n:'Алмазы',p:150,u:1500,z:2500,v:'Добывать',raw:1},
+{k:'uran',n:'Уран',p:120,z:3000},
+{k:'fe',n:'Железный слиток',p:12},{k:'cu',n:'Медный слиток',p:20},{k:'au',n:'Золотой слиток',p:130},{k:'cutd',n:'Огранённый алмаз',p:230},
+{k:'steel',n:'Сталь',p:40},{k:'plank',n:'Доски',p:7},{k:'cable',n:'Кабель',p:60},
+{k:'chair',n:'Стулья',p:200},{k:'chip',n:'Микросхемы',p:700},{k:'jewel',n:'Украшения',p:900},{k:'oil',n:'Нефть',p:5,u:200,v:'Качать',raw:1},{k:'sand',n:'Песок',p:2,u:50,v:'Копать',raw:1},{k:'fuel',n:'Топливо',p:30},{k:'glass',n:'Стекло',p:12},{k:'plastic',n:'Пластик',p:30},{k:'toy',n:'Игрушки',p:170},{k:'gadget',n:'Гаджеты',p:1700},
+{k:'gas',n:'Природный газ',p:6,u:300,v:'Качать',raw:1},{k:'o2',n:'Кислород',p:12},{k:'n2',n:'Азот',p:10},{k:'h2',n:'Водород',p:25},{k:'he',n:'Гелий',p:90},{k:'nh3',n:'Аммиак',p:130}];
+const B=[
+{k:'coal',n:'Угольная шахта',m:15,s:0,g:1.15,pw:1,out:'coal',rate:1,c:'#3b4a5a'},
+{k:'forest',n:'Лесопосадка',m:40,s:0,g:1.15,pw:0,out:'wood',rate:1,c:'#3f9b4f'},
+{k:'iron',n:'Железный рудник',m:60,s:0,g:1.15,pw:2,out:'iron',rate:.8,c:'#9aa7b4'},
+{k:'tpp',n:'Угольная ТЭС',m:120,s:0,g:1.15,pw:0,gen:5,fuel:{coal:.5},c:'#6b7785'},
+{k:'copper',n:'Медный рудник',m:150,s:0,g:1.15,pw:2,out:'copper',rate:.7,c:'#c8702a'},
+{k:'saw',n:'Лесопилка',m:100,s:0,g:1.15,pw:2,in:{wood:2},out:'plank',rate:.5,c:'#a67c52'},
+{k:'kiln',n:'Углевыжигательная печь',m:180,s:0,g:1.15,pw:0,in:{wood:3},out:'coal',rate:.3,c:'#5a3d2b'},
+{k:'smelt',n:'Печь: железо',m:250,s:0,g:1.15,pw:2,in:{iron:2,coal:1},out:'fe',rate:.6,c:'#e8553d'},
+{k:'furnCu',n:'Печь: медь',m:350,s:0,g:1.15,pw:2,in:{copper:2,coal:1},out:'cu',rate:.6,c:'#e08a4a'},
+{k:'steelm',n:'Сталеплавильная печь',m:600,s:0,g:1.15,pw:4,in:{fe:2,coal:2},out:'steel',rate:.4,c:'#ff7a45'},
+{k:'cable',n:'Кабельный цех',m:400,s:0,g:1.15,pw:3,in:{cu:2},out:'cable',rate:.5,c:'#e08fb0'},
+{k:'chair',n:'Мебельная фабрика',m:900,s:10,g:1.15,pw:4,in:{plank:3,steel:1},out:'chair',rate:.25,c:'#7a4e2d'},
+{k:'gold',n:'Золотой прииск',m:1200,s:20,g:1.15,pw:5,out:'gold',rate:.15,c:'#e5b422'},
+{k:'furnAu',n:'Печь: золото',m:1500,s:20,g:1.15,pw:3,in:{gold:1,coal:2},out:'au',rate:.2,c:'#f0c850'},
+{k:'ura',n:'Урановый рудник',m:2500,s:40,g:1.15,pw:8,out:'uran',rate:.1,c:'#8bc34a'},
+{k:'chip',n:'Завод микросхем',m:3500,s:30,g:1.15,pw:5,in:{cable:3,au:1},out:'chip',rate:.2,c:'#2f6fed'},
+{k:'diamond',n:'Алмазная шахта',m:6000,s:80,g:1.15,pw:10,out:'diamond',rate:.05,c:'#7fd8f0'},
+{k:'cutter',n:'Огранка алмазов',m:7000,s:60,g:1.15,pw:4,in:{diamond:1},out:'cutd',rate:.1,c:'#a5e8f8'},
+{k:'rea',n:'Ядерный реактор',m:9000,s:150,g:1.2,pw:0,gen:120,fuel:{uran:.02},c:'#00bfae',pulse:1},
+{k:'jewel',n:'Ювелирная мастерская',m:9000,s:60,g:1.15,pw:6,in:{au:1,cutd:1},out:'jewel',rate:.15,c:'#b57edc'},
+{k:'sand',n:'Песчаный карьер',m:100,s:0,g:1.15,pw:1,out:'sand',rate:1.2,c:'#e8d49a'},
+{k:'glass',n:'Стекловарня',m:1200,s:0,g:1.15,pw:3,in:{sand:2,coal:1},out:'glass',rate:.5,c:'#9fd8e8'},
+{k:'oil',n:'Нефтяная вышка',m:3000,s:30,g:1.15,pw:6,out:'oil',rate:1.5,c:'#2b2b2b'},
+{k:'refine',n:'Нефтепереработка',m:4500,s:40,g:1.15,pw:5,in:{oil:2},out:'fuel',rate:.5,c:'#d9534f'},
+{k:'dsl',n:'Дизельная электростанция',m:3500,s:30,g:1.15,pw:0,gen:30,fuel:{fuel:.3},c:'#a0522d'},
+{k:'plastic',n:'Завод пластика',m:5000,s:50,g:1.15,pw:5,in:{oil:2,coal:1},out:'plastic',rate:.4,c:'#ff9ecb'},
+{k:'toy',n:'Фабрика игрушек',m:7000,s:40,g:1.15,pw:5,in:{plastic:2,plank:1},out:'toy',rate:.3,c:'#ffd166'},
+{k:'gadget',n:'Завод гаджетов',m:20000,s:100,g:1.15,pw:8,in:{plastic:2,chip:1,glass:1},out:'gadget',rate:.1,c:'#06d6a0'},
+{k:'cool',n:'Градирня',m:5000,s:60,g:1.15,pw:2,c:'#b8c4d0'},
+{k:'gasWell',n:'Газовая скважина',m:3500,s:20,g:1.15,pw:3,out:'gas',rate:.8,c:'#9ad0e0'},
+{k:'airO',n:'Кислородная установка',m:2500,s:0,g:1.15,pw:4,out:'o2',rate:1,c:'#c9e7ff'},
+{k:'airN',n:'Азотная установка',m:2500,s:0,g:1.15,pw:4,out:'n2',rate:1,c:'#b9c6f2'},
+{k:'reform',n:'Риформер водорода',m:4000,s:20,g:1.15,pw:3,in:{gas:2},out:'h2',rate:.5,c:'#7cc4ff'},
+{k:'heWell',n:'Гелиевая установка',m:6000,s:30,g:1.15,pw:6,in:{gas:3},out:'he',rate:.08,c:'#ffd6f5'},
+{k:'nh3',n:'Аммиачный завод',m:8000,s:40,g:1.15,pw:5,in:{n2:1,h2:3},out:'nh3',rate:.3,c:'#c3e88d'},
+{k:'conv',n:'Кислородный конвертер',m:6000,s:30,g:1.15,pw:5,in:{fe:2,o2:1},out:'steel',rate:.8,c:'#ff9c66'},
+{k:'gtpp',n:'Газовая ТЭС',m:4500,s:30,g:1.15,pw:0,gen:20,fuel:{gas:.4},c:'#8aa4b8'},
+{k:'hpp',n:'Водородная станция',m:9000,s:60,g:1.15,pw:0,gen:45,fuel:{h2:.3},c:'#4aa3ff'},
+{k:'hecool',n:'Гелиевый контур',m:8000,s:60,g:1.15,pw:2,in:{he:.02},c:'#ffb3ec'}];
+const U=[
+{id:'u1',n:'Отбойные молотки',c:150,t:'coal',x:2},{id:'u2',n:'Быстрорастущие сосны',c:400,t:'forest',x:2},
+{id:'u3',n:'Буровые коронки',c:600,t:'iron',x:2},{id:'u4',n:'Медные буры',c:1500,t:'copper',x:2},
+{id:'u5',n:'Паровые турбины',c:1500,t:'tpp',x:1.5},{id:'u6',n:'Автоплавка',c:2500,t:'smelt',x:2},
+{id:'u7',n:'Дисковые пилы',c:3000,t:'saw',x:2},{id:'u8',n:'Волочильные станки',c:4000,t:'cable',x:2},
+{id:'u9',n:'Конвейерные ленты',c:8000,t:'all',x:1.25},{id:'u10',n:'Сборочная линия',c:12000,t:'chair',x:2},
+{id:'u11',n:'Золотые лотки',c:15000,t:'gold',x:2},{id:'u12',n:'Центрифуги',c:20000,t:'ura',x:2},
+{id:'u13',n:'Лазерная резка',c:40000,t:'chip',x:2},{id:'u14',n:'Алмазные коронки',c:60000,t:'diamond',x:2},
+{id:'u15',n:'Топливные стержни',c:60000,t:'rea',x:1.5},{id:'u16',n:'Мастера-огранщики',c:150000,t:'jewel',x:2},
+{id:'u17',n:'Автоматизация',c:200000,t:'all',x:1.5},
+{id:'u18',n:'Медные тигли',c:3500,t:'furnCu',x:2},{id:'u19',n:'Дутьё в печах',c:5000,t:'steelm',x:2},
+{id:'u20',n:'Песчаные экскаваторы',c:2500,t:'sand',x:2},{id:'u21',n:'Печи для стекла',c:8000,t:'glass',x:2},{id:'u22',n:'Глубокое бурение',c:25000,t:'oil',x:2},{id:'u23',n:'Крекинг-установки',c:30000,t:'refine',x:2},{id:'u24',n:'Литьевые прессы',c:40000,t:'plastic',x:2},{id:'u25',n:'Дизель-турбины',c:35000,t:'dsl',x:1.5},{id:'u26',n:'Конвейер игрушек',c:60000,t:'toy',x:2},{id:'u27',n:'Роботы-сборщики',c:150000,t:'gadget',x:2},
+{id:'u28',n:'Компрессоры',c:20000,t:'gasWell',x:2},{id:'u29',n:'Газовые турбины',c:30000,t:'gtpp',x:1.5},{id:'u30',n:'Каталитические риформеры',c:40000,t:'reform',x:2},{id:'u31',n:'Топливные ячейки',c:70000,t:'hpp',x:1.5},{id:'u32',n:'Ускоренная плавка в кислороде',c:50000,t:'conv',x:2}];
+const UC={forest:120,iron:250,kiln:300,saw:400,smelt:500,copper:600,furnCu:1000,cable:1500,steelm:2000,chair:4000,gold:6000,furnAu:7000,ura:10000,chip:15000,diamond:25000,cutter:30000,rea:50000,jewel:60000,sand:800,glass:3000,oil:9000,dsl:11000,refine:12000,plastic:14000,toy:20000,cool:40000,gadget:60000,gasWell:9000,airO:8000,airN:8000,reform:12000,heWell:20000,nh3:26000,conv:18000,gtpp:11000,hpp:30000,hecool:45000};
+B.forEach(x=>x.uc=UC[x.k]||0);
+const BK={};B.forEach(x=>BK[x.k]=x);
+const NL=String.fromCharCode(10);
+const A=[
+{id:'a1',n:'Первая шахта',d:'Построить шахту',f:()=>S.b.coal>=1},
+{id:'a2',n:'Лесоруб',d:'Построить лесопосадку',f:()=>S.b.forest>=1},
+{id:'a3',n:'Металлург',d:'Сделать 100 стали',f:()=>S.made.steel>=100},
+{id:'a4',n:'Мебельщик',d:'Сделать 100 стульев',f:()=>S.made.chair>=100},
+{id:'a5',n:'Атомщик',d:'Построить реактор',f:()=>S.b.rea>=1},
+{id:'a6',n:'Нефтяник',d:'Построить вышку',f:()=>S.b.oil>=1},
+{id:'a7',n:'Ювелир',d:'Сделать 20 украшений',f:()=>S.made.jewel>=20},
+{id:'a8',n:'Электронщик',d:'Сделать 50 микросхем',f:()=>S.made.chip>=50},
+{id:'a9',n:'Миллионер',d:'Заработать 1 млн за одну перестройку',f:()=>S.earn>=1e6},
+{id:'a10',n:'Поставщик',d:'Выполнить 10 заказов',f:()=>S.ordN>=10},
+{id:'a11',n:'Застройщик',d:'Иметь 40 цехов',f:()=>B.reduce((a,x)=>a+S.b[x.k],0)>=40},
+{id:'a12',n:'Новая эра',d:'Сделать перестройку',f:()=>S.prn>=1},
+{id:'a13',n:'Гаджетомания',d:'Сделать 20 гаджетов',f:()=>S.made.gadget>=20}];
+const KEY='factory-idle-v2';
+const $=id=>document.getElementById(id);
+const nf=new Intl.NumberFormat('ru',{maximumFractionDigits:1});
+const cf=new Intl.NumberFormat('ru',{notation:'compact',maximumFractionDigits:1});
+const f=n=>n<1000?nf.format(n<100?Math.floor(n*10)/10:Math.floor(n)):cf.format(n);
+const nm=k=>I.find(i=>i.k===k).n.toLowerCase();
+const rs=o=>Object.entries(o).map(([k,v])=>v+' '+nm(k)).join(' + ');
+const desc=x=>x.k==='hecool'?'Гелиевый контур: 0,02 гелия в секунду, −3 нагрева в секунду':x.k==='cool'?'Охлаждает реакторы, −1,2 нагрева в секунду':x.gen?'Сжигает '+rs(x.fuel)+' в секунду':x.in?rs(x.in)+' → '+nm(x.out)+', '+nf.format(x.rate)+' цикла/с':'Добывает '+nf.format(x.rate)+' '+nm(x.out)+' в секунду';
+const def=()=>{const s={money:0,r:{},b:{},up:{},cl:{},au:{},auto:{},sn:{},un:{},off:{},ach:{},ord:[],mk:{},made:{},ev:{ty:'',k:'',left:0},pr:0,prn:0,cap:0,heat:0,acc:0,earn:0,snd:1,mt:0,nev:120,ordN:0,t:Date.now()};
+  for(const i of I){s.r[i.k]=0;s.cl[i.k]=1;s.au[i.k]=0;s.auto[i.k]=i.k!=='steel'}for(const x of B){s.b[x.k]=0;if(!x.uc)s.un[x.k]=1}return s};
+const norm=s=>{const d=def();for(const k in d)if(typeof d[k]==='object'&&s[k])Object.assign(d[k],s[k]);d.money=s.money||0;d.t=s.t||Date.now();for(const k of ['pr','prn','cap','heat','acc','earn','snd','mt','nev','ordN'])if(typeof s[k]==='number')d[k]=s[k];for(const x of B)if(d.b[x.k]>0||!x.uc)d.un[x.k]=1;return d};
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.b){hasLS=true;return norm(s)}}catch(e){}return def()}
+let hasLS=false,lastSave=0;
+function idb(fn){try{const q=indexedDB.open('factory',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>{try{fn(q.result)}catch(e){}}}catch(e){}}
+function save(){let ok=true;S.t=lastSave=Date.now();const j=JSON.stringify(S);
+  try{localStorage.setItem(KEY,j)}catch(e){ok=false}
+  idb(db=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').put(j,KEY);tx.oncomplete=()=>db.close()});
+  const el=document.getElementById('sv');if(el)el.textContent=(ok?'Сохранено ':'Основная память недоступна, сохраняю запасным способом ')+new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+let S=load(),P={sup:4,dem:0,eff:1},gain={money:0},rate={money:0};
+for(const i of I){gain[i.k]=0;rate[i.k]=0}
+const mult=t=>{let m=(1+S.pr*.1)*(1+Object.keys(S.ach).length*.02);for(const u of U)if(S.up[u.id]&&(u.t===t||u.t==='all'))m*=u.x;return m};
+const cost=x=>({m:Math.ceil(x.m*Math.pow(x.g,S.b[x.k])),s:Math.ceil(x.s*Math.pow(x.g,S.b[x.k]))});
+const clCost=i=>Math.ceil(i.u*Math.pow(1.7,S.cl[i.k]-1));
+const auCost=i=>Math.ceil(i.u*6*Math.pow(1.6,S.au[i.k]));
+const nb=x=>S.off[x.k]?0:S.b[x.k];
+const capOf=()=>Math.floor(300*Math.pow(1.6,S.cap));
+const capCost=()=>Math.ceil(200*Math.pow(2.2,S.cap));
+const prGain=()=>Math.floor(Math.sqrt(S.earn/20000));
+const pm=i=>(S.mk[i.k]||1)*(S.ev.left>0&&S.ev.k===i.k?(S.ev.ty==='boom'?2:S.ev.ty==='crash'?.5:1):1);
+const px=i=>i.p*pm(i);
+let tt;const toast=m=>{const e=$('tst');e.textContent=m;clearTimeout(tt);tt=setTimeout(()=>{e.textContent=''},8000)};
+const beep=(fq=600,d=.05)=>{if(!S.snd)return;try{navigator.vibrate&&navigator.vibrate(d>.1?40:10);const a=beep.a||(beep.a=new(window.AudioContext||window.webkitAudioContext)()),o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=fq;g.gain.value=.03;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}};
+function world(dt){
+  S.mt+=dt;if(S.mt>=10){S.mt=0;for(const i of I){const m=S.mk[i.k]||1;S.mk[i.k]=Math.max(.6,Math.min(1.6,m*(1+(Math.random()-.5)*.14)+(1-m)*.06))}}
+  if(S.ev.left>0)S.ev.left-=dt;
+  S.nev-=dt;if(S.nev<=0){S.nev=90+Math.random()*120;rndEvent()}
+}
+function rndEvent(){
+  const seen=I.filter(i=>S.sn['i_'+i.k]&&i.k!=='uran'),ty=['boom','crash','blackout','gift'][Math.floor(Math.random()*4)];
+  if(ty==='gift'){const v=Math.ceil(rate.money*90+50);S.money+=v;toast('Государственная премия: +'+f(v)+' ₽');beep(900,.15);return}
+  if(ty==='blackout'){if(!S.b.tpp&&!S.b.rea&&!S.b.dsl)return;S.ev={ty,k:'',left:40};toast('Авария в сети: энергии вдвое меньше на 40 секунд.');return}
+  if(!seen.length)return;const i=seen[Math.floor(Math.random()*seen.length)];S.ev={ty,k:i.k,left:60};
+  toast(ty==='boom'?'Спрос вырос: '+i.n+' стоит вдвое дороже минуту.':'Цены упали: '+i.n+' вдвое дешевле минуту.')}
+function genOrders(){
+  const c=I.filter(i=>S.sn['i_'+i.k]&&i.k!=='uran');if(!c.length)return;
+  while(S.ord.length<3){const i=c[Math.floor(Math.random()*c.length)],V=Math.max(80,rate.money*100);
+    const n=Math.max(3,Math.min(Math.floor(capOf()*.5),Math.ceil(V/i.p)));S.ord.push({k:i.k,n,r:Math.ceil(n*i.p*1.8)})}}
+function checkAch(){for(const a of A)if(!S.ach[a.id]&&a.f()){S.ach[a.id]=1;toast('Достижение: '+a.n+' (+2% к добыче)');beep(880,.2)}}
+function step(dt){
+  const K={};
+  for(const x of B){const n=nb(x);if(!n)continue;for(const o of [x.in,x.fuel])if(o)for(const k in o)K[k]=(K[k]||0)+n*o[k]*(x.rate||1)*15}
+  let sup=4,rl=0;const bo=S.ev.left>0&&S.ev.ty==='blackout'?.5:1,cp=capOf();
+  for(const x of B)if(x.gen&&nb(x)&&!(x.k==='rea'&&S.acc>0)){const n=nb(x);let fr=1;
+    for(const k in x.fuel)fr=Math.min(fr,S.r[k]/(n*x.fuel[k]*dt));
+    fr=Math.max(0,Math.min(1,fr));for(const k in x.fuel)S.r[k]-=n*x.fuel[k]*dt*fr;sup+=n*x.gen*mult(x.k)*fr*bo;if(x.k==='rea')rl=n*fr}
+  const nc=nb(BK.cool);let nh=nb(BK.hecool);if(nh){const nd=nh*.02*dt,fr=Math.min(1,S.r.he/nd);S.r.he-=nd*fr;nh*=fr}if(S.acc>0)S.acc-=dt;
+  S.heat=Math.max(0,S.heat+rl*.6*dt-(.5+nc*1.2+nh*3+S.heat*.01)*dt);
+  if(S.heat>=100&&S.acc<=0){S.acc=40;S.heat=30;toast('Авария на реакторе! Он остановлен на 40 секунд. Нужны градирни.');beep(120,.4)}
+  let dem=0;for(const x of B)dem+=nb(x)*x.pw;
+  const eff=dem>0?Math.min(1,sup/dem):1;P={sup,dem,eff};
+  for(const x of B)if(x.out&&nb(x)){let c=nb(x)*x.rate*mult(x.k)*eff*dt;
+    for(const k in x.in)c=Math.min(c,S.r[k]/x.in[k]);
+    if(c<=0)continue;for(const k in x.in)S.r[k]-=c*x.in[k];S.r[x.out]+=c;gain[x.out]+=c;S.made[x.out]=(S.made[x.out]||0)+c}
+  for(const i of I){
+    if(i.raw&&S.au[i.k]){const v=S.au[i.k]*.5*S.cl[i.k]*dt;S.r[i.k]+=v;gain[i.k]+=v}
+    if(S.r[i.k]>cp)S.r[i.k]=cp;
+    if(S.auto[i.k]){const ex=S.r[i.k]-Math.min(cp,Math.ceil(K[i.k]||0));if(ex>0){const v=ex*px(i);S.r[i.k]-=ex;S.money+=v;S.earn+=v;gain.money+=v}}}
+  world(dt);
+}
+const IG=[['Уголь и уран',['coal','uran']],['Дерево',['wood','plank']],['Руды',['iron','copper']],['Драгоценное',['gold','diamond','cutd']],['Слитки и сталь',['fe','cu','au','steel']],['Нефть и пластик',['oil','fuel','plastic']],['Песок и стекло',['sand','glass']],['Газы',['gas','o2','n2','h2','he','nh3']],['Изделия',['cable','chair','chip','jewel','toy','gadget']]];
+const BG=[['Уголь и энергия',['coal','kiln','tpp','ura','rea']],['Дерево и мебель',['forest','saw','chair']],['Руды и слитки',['iron','copper','smelt','furnCu','steelm']],['Золото и алмазы',['gold','furnAu','diamond','cutter']],['Песок и стекло',['sand','glass']],['Нефть и пластик',['oil','refine','dsl','plastic']],['Газы и водород',['gasWell','airO','airN','reform','heWell','nh3','conv','gtpp','hpp']],['Охлаждение реактора',['cool','hecool']],['Электроника, игрушки и украшения',['cable','chip','jewel','toy','gadget']]];
+const rowRes=i=>`<div class="res" id="rw_${i.k}" hidden><div class="r1"><div><b>${i.n}</b><div class="mu" id="g_${i.k}"></div></div><div class="act"><div class="amt" id="a_${i.k}"></div><button class="btn sm" data-sell="${i.k}">Продать</button><button class="btn sm tg" data-auto="${i.k}" id="t_${i.k}">Авто</button></div></div>`+
+ (i.raw?`<div class="r2"><button class="btn pri" data-dig="${i.k}" id="d_${i.k}"></button><button class="btn" data-cl="${i.k}" id="c_${i.k}"></button><button class="btn" data-au="${i.k}" id="u_${i.k}"></button></div>`:'')+'</div>';
+$('res').innerHTML=IG.map((g,n)=>`<div class="gh" id="ig_${n}" hidden>${g[0]}</div>`+I.filter(i=>g[1].includes(i.k)).map(rowRes).join('')).join('');
+const rowB=x=>`<div class="row" id="br_${x.k}" hidden><div><b>${x.n}</b> <span class="cnt" id="n_${x.k}"></span><div class="mu">${desc(x)}</div><div class="mu">${x.gen?'Даёт '+x.gen+' МВт':x.pw?'Потребляет '+x.pw+' МВт':'Без энергии'}</div><button class="btn sm tg" data-off="${x.k}" id="of_${x.k}" hidden></button></div><button class="btn buy" data-buy="${x.k}" id="by_${x.k}"></button></div>`;
+$('bld').innerHTML=BG.map((g,n)=>`<div class="gh" id="bg_${n}" hidden>${g[0]}</div>`+B.filter(x=>g[1].includes(x.k)).map(rowB).join('')).join('');
+const UG=[['Энергия и уголь',['coal','tpp','ura','rea']],['Дерево и мебель',['forest','saw','chair']],['Железо и сталь',['iron','smelt','steelm']],['Медь',['copper','furnCu','cable']],['Золото и микросхемы',['gold','chip']],['Алмазы и украшения',['diamond','jewel']],['Песок и стекло',['sand','glass']],['Нефть и пластик',['oil','refine','plastic','dsl']],['Игрушки и гаджеты',['toy','gadget']],['Газы',['gasWell','reform','gtpp','hpp','conv']],['Общие',['all']]];
+const upRow=u=>`<div class="row" id="ur_${u.id}" hidden><div><b>${u.n}</b><div class="mu">${u.t==='all'?'Все цеха':B.find(b=>b.k===u.t).n} ×${nf.format(u.x)}</div></div><button class="btn buy" data-up="${u.id}" id="ub_${u.id}"></button></div>`;
+$('ups').innerHTML=UG.map((g,n)=>`<div class="gh" id="gh_${n}" hidden>${g[0]}</div>`+U.filter(u=>g[1].includes(u.t)).map(upRow).join('')).join('');
+$('ach').innerHTML=A.map(a=>`<div class="row" id="ac_${a.id}"><div><b>${a.n}</b><div class="mu">${a.d}</div></div><span class="cnt" id="ak_${a.id}"></span></div>`).join('');
+let planKey='',ordKey='';
+function render(){
+  $('money').textContent=f(S.money)+' ₽';$('mr').textContent='+'+f(rate.money)+' ₽/с';
+  const ld=P.dem/P.sup;$('meter').firstElementChild.style.width=Math.min(100,ld*100)+'%';$('meter').classList.toggle('over',ld>1);
+  $('pw').textContent='Выработка '+f(P.sup)+' МВт, нагрузка '+f(P.dem)+' МВт';
+  $('ov').textContent=P.eff<1?'Не хватает энергии: цеха работают на '+Math.floor(P.eff*100)+'%':'';
+  for(const i of I){const sk='i_'+i.k;
+    if(!S.sn[sk]&&(S.r[i.k]>.01||B.some(x=>x.out===i.k&&S.un[x.k])))S.sn[sk]=1;
+    $('rw_'+i.k).hidden=!S.sn[sk];if(!S.sn[sk])continue;
+    $('a_'+i.k).textContent=f(S.r[i.k])+' / '+f(capOf());const mk=S.mk[i.k]||1;$('g_'+i.k).textContent='+'+f(rate[i.k])+'/с, цена '+f(px(i))+' ₽'+(mk>1.05?' ↑':mk<.95?' ↓':'');
+    document.querySelector(`[data-sell="${i.k}"]`).disabled=S.r[i.k]<1;$('t_'+i.k).classList.toggle('on',!!S.auto[i.k]);
+    if(i.raw){const cc=clCost(i),ac=auCost(i);
+      $('d_'+i.k).textContent=i.v+' +'+S.cl[i.k];
+      $('c_'+i.k).textContent='Сила ур.'+S.cl[i.k]+'\n'+f(cc)+' ₽';$('c_'+i.k).disabled=S.money<cc;
+      $('u_'+i.k).textContent='Авто ур.'+S.au[i.k]+'\n'+f(ac)+' ₽';$('u_'+i.k).disabled=S.money<ac}}
+  IG.forEach((g,n)=>{$('ig_'+n).hidden=!I.some(i=>g[1].includes(i.k)&&!$('rw_'+i.k).hidden)});
+  for(const x of B){const c=cost(x),sk='b_'+x.k;
+    const un=!!S.un[x.k];if(!S.sn[sk]&&(un||S.money>=x.uc*.6))S.sn[sk]=1;
+    $('br_'+x.k).hidden=!S.sn[sk];$('br_'+x.k).classList.toggle('lock',!un);$('n_'+x.k).textContent=un?'×'+S.b[x.k]:'закрыт';
+    const bt=$('by_'+x.k);bt.textContent=f(c.m)+' ₽'+(c.s?'\n+ '+f(c.s)+' стали':'');bt.disabled=S.money<c.m||S.r.steel<c.s;if(!un){bt.textContent='Открыть цех'+String.fromCharCode(10)+f(x.uc)+' ₽';bt.disabled=S.money<x.uc}
+    const tb=$('of_'+x.k);tb.hidden=!(un&&S.b[x.k]>0);tb.textContent=S.off[x.k]?'Выключен':'Работает';tb.classList.toggle('on',!S.off[x.k])}
+  for(const u of U){const own=!!S.up[u.id],sk='u_'+u.id;
+    if(!S.sn[sk]&&S.money>=u.c*.5)S.sn[sk]=1;
+    $('ur_'+u.id).hidden=!(own||S.sn[sk]);$('ur_'+u.id).classList.toggle('done',own);
+    const bt=$('ub_'+u.id);bt.textContent=own?'Куплено':f(u.c)+' ₽';bt.disabled=own||S.money<u.c}
+  BG.forEach((g,n)=>{$('bg_'+n).hidden=!B.some(x=>g[1].includes(x.k)&&!$('br_'+x.k).hidden)});
+  UG.forEach((g,n)=>{$('gh_'+n).hidden=!U.some(u=>g[1].includes(u.t)&&!$('ur_'+u.id).hidden)});
+  $('ht').textContent=S.b.rea?(S.acc>0?'Реактор остановлен после аварии: '+Math.ceil(S.acc)+' с':'Нагрев реактора: '+Math.floor(S.heat)+'%'+(S.heat>75?' (опасно, нужны градирни)':'')):'';
+  $('ht').style.color=S.acc>0||S.heat>75?'var(--red)':'';
+  $('evn').textContent=S.ev.left>0?(S.ev.ty==='blackout'?'Событие: авария в сети':S.ev.ty==='boom'?'Событие: спрос на '+nm(S.ev.k)+' ×2':'Событие: '+nm(S.ev.k)+' дешевеет ×0,5')+', ещё '+Math.ceil(S.ev.left)+' с':'';
+  const ok=JSON.stringify(S.ord);
+  if(ok!==ordKey){ordKey=ok;$('ords').innerHTML=S.ord.map((o,n)=>`<div class="row"><div><b>Сдать ${o.n} ${nm(o.k)}</b><div class="mu">Награда ${f(o.r)} ₽</div></div><button class="btn buy" data-ord="${n}" id="od_${n}">Сдать</button></div>`).join('')||'<div class="mu">Заказы появятся, когда на складе появятся ресурсы.</div>'}
+  S.ord.forEach((o,n)=>{const b=$('od_'+n);if(b)b.disabled=S.r[o.k]<o.n});
+  const cc=capCost();$('cap_n').textContent='ур. '+S.cap;$('cap_d').textContent='Ёмкость каждого ресурса: '+f(capOf());$('cap_b').textContent=f(cc)+' ₽';$('cap_b').disabled=S.money<cc;
+  const pg=prGain();$('pr_n').textContent=S.pr;$('pr_d').textContent='Каждое очко даёт +10% к добыче. Сейчас доступно +'+pg+'. Сбросит деньги, цехи и улучшения.';
+  $('prest').textContent=$('prest').dataset.arm?'Точно? Нажмите ещё раз':'Перестроить'+NL+'+'+pg+' очков';$('prest').disabled=pg<1;
+  $('sndb').textContent='Звук: '+(S.snd?'вкл':'выкл');
+  for(const a of A){const g=!!S.ach[a.id];$('ac_'+a.id).classList.toggle('got',g);$('ak_'+a.id).textContent=g?'✓':''}
+  const key=JSON.stringify(S.b);
+  if(key!==planKey){planKey=key;let h='';for(const x of B)h+=`<i class="sq${x.pulse?' pulse':''}" style="background:${x.c}"></i>`.repeat(Math.min(S.b[x.k],40));
+    $('plan').innerHTML=h||'<span class="mu">Пока пусто. Накопите на первую шахту.</span>'}
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;beep(d.dig?520:700,.05);
+  if(d.dig){S.r[d.dig]=Math.min(capOf(),S.r[d.dig]+S.cl[d.dig]);gain[d.dig]+=S.cl[d.dig]}
+  else if(d.sell){const i=I.find(i=>i.k===d.sell),v=S.r[i.k]*px(i);S.money+=v;S.earn+=v;S.r[i.k]=0}
+  else if(d.auto){S.auto[d.auto]=!S.auto[d.auto]}
+  else if(d.buy){const x=B.find(x=>x.k===d.buy),c=cost(x);if(!S.un[x.k]){if(S.money>=x.uc){S.money-=x.uc;S.un[x.k]=1}}else if(S.money>=c.m&&S.r.steel>=c.s){S.money-=c.m;S.r.steel-=c.s;S.b[x.k]++}}
+  else if(d.cl){const i=I.find(i=>i.k===d.cl),c=clCost(i);if(S.money>=c){S.money-=c;S.cl[i.k]++}}
+  else if(d.au){const i=I.find(i=>i.k===d.au),c=auCost(i);if(S.money>=c){S.money-=c;S.au[i.k]++}}
+  else if(d.up){const u=U.find(u=>u.id===d.up);if(!S.up[u.id]&&S.money>=u.c){S.money-=u.c;S.up[u.id]=1}}
+  else if(d.off){S.off[d.off]=!S.off[d.off]}
+  else if(d.cap){const c=capCost();if(S.money>=c){S.money-=c;S.cap++}}
+  else if(d.ord!==undefined){const o=S.ord[+d.ord];if(o&&S.r[o.k]>=o.n){S.r[o.k]-=o.n;S.money+=o.r;S.ordN++;S.ord.splice(+d.ord,1);beep(900,.12);genOrders()}}
+  else if(t.id==='sndb'){S.snd=S.snd?0:1}
+  else if(t.id==='prest'){const g=prGain();if(g>=1){if(d.arm){const keep={pr:S.pr+g,prn:S.prn+1,ach:S.ach,snd:S.snd,ordN:S.ordN};S=def();Object.assign(S,keep);planKey='';delete d.arm;save();toast('Перестройка! +'+g+' очков.')}else{d.arm=1;setTimeout(()=>{delete t.dataset.arm},3000)}}}
+  else if(t.id==='exp'){const c=$('code');c.hidden=false;c.value=btoa(JSON.stringify(S));c.focus();c.select()}
+  else if(t.id==='imp'){const c=$('code'),v=c.value.trim();
+    if(c.hidden||!v){c.hidden=false;c.value='';c.placeholder='Вставьте код сюда и нажмите «Загрузить из кода» ещё раз'}
+    else{try{S=norm(JSON.parse(atob(v)));planKey='';save();c.hidden=true;$('note').textContent='Сохранение загружено.'}catch(x){$('note').textContent='Этот код не подходит.'}}}
+  else if(t.id==='reset'){if(d.arm){S=def();planKey='';t.textContent='Сбросить прогресс';delete d.arm;save()}else{d.arm=1;t.textContent='Точно сбросить? Нажмите ещё раз';setTimeout(()=>{delete t.dataset.arm;t.textContent='Сбросить прогресс'},3000)}}
+  if(Date.now()-lastSave>1500)save();
+  render();
+});
+function offline(){const m0=S.money,el=Math.min((Date.now()-S.t)/1000,3600);
+ if(el>10){for(let i=0;i<el/2;i++)step(2);const g=S.money-m0;if(g>=1)$('note').textContent='Пока вас не было, завод заработал '+f(g)+' ₽.'}
+ for(const k in gain)gain[k]=0}
+offline();
+try{navigator.storage.persist()}catch(e){}
+idb(db=>{const r=db.transaction('s').objectStore('s').get(KEY);r.onsuccess=()=>{db.close();try{const s=JSON.parse(r.result);if(s&&s.b&&(!hasLS||s.t>S.t+1000)){S=norm(s);planKey='';offline();render()}}catch(e){}}});
+let last=performance.now(),acc=0;
+setInterval(()=>{
+  const n=performance.now();let d=Math.min((n-last)/1000,3600);last=n;acc+=d;
+  while(d>0){const s=Math.min(d,1);step(s);d-=s}
+  if(acc>=1){for(const k in gain){rate[k]=gain[k]/acc;gain[k]=0}acc=0;genOrders();checkAch()}
+  render();
+},200);
+setInterval(save,2000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+addEventListener('pagehide',save);addEventListener('freeze',save);addEventListener('beforeunload',save);
+render();
+</script>
+</body>
+</html>
